@@ -1,4 +1,4 @@
-package com.example.controller.impl;
+package com.example.controller;
 
 import com.example.entity.CreditContract;
 import com.example.service.CreditContractService;

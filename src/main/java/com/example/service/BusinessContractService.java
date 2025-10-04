@@ -11,6 +11,7 @@ import org.springframework.stereotype.Service;
 
 import jakarta.transaction.Transactional;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
@@ -180,14 +181,14 @@ public class BusinessContractService {
             if (totalCreditAmount.compareTo(BigDecimal.ZERO) > 0) {
                 BigDecimal creditUsageRate = usage.totalBusinessAmount
                         .multiply(BigDecimal.valueOf(100))
-                        .divide(totalCreditAmount, 2, BigDecimal.ROUND_HALF_UP);
+                        .divide(totalCreditAmount, 2, RoundingMode.HALF_UP);
                 usage.setCreditUsageRate(creditUsageRate);
             }
 
             if (totalExposureLimit.compareTo(BigDecimal.ZERO) > 0) {
                 BigDecimal exposureUsageRate = usage.totalExposureAmount
                         .multiply(BigDecimal.valueOf(100))
-                        .divide(totalExposureLimit, 2, BigDecimal.ROUND_HALF_UP);
+                        .divide(totalExposureLimit, 2, RoundingMode.HALF_UP);
                 usage.setExposureUsageRate(exposureUsageRate);
             }
         }
