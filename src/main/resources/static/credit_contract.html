@@ -1,0 +1,1504 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>额度台账</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.3/font/bootstrap-icons.css">
+    <style>
+        /* 原有样式保持不变 */
+
+        :root {
+            --primary-color: #0062cc;
+            --secondary-color: #0095ff;
+            --light-bg: #f5f7fb;
+        }
+
+        body {
+            background-color: var(--light-bg);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        .header-section {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            color: white;
+            padding: 30px 0;
+            margin-bottom: 30px;
+            border-radius: 0 0 20px 20px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+
+        .search-container {
+            background-color: white;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 25px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+        }
+
+        .table-container {
+            background-color: white;
+            border-radius: 12px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+            overflow: hidden;
+        }
+
+        .contract-table {
+            margin-bottom: 0;
+        }
+
+        .contract-table th {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 15px 12px;
+            font-weight: 500;
+        }
+
+        .contract-table td {
+            padding: 15px 12px;
+            vertical-align: middle;
+            border-color: #f1f3f7;
+        }
+
+        .contract-table tr:hover {
+            background-color: rgba(0, 98, 204, 0.05);
+        }
+
+        .action-buttons .btn {
+            border-radius: 6px;
+            padding: 6px 12px;
+            font-size: 0.875rem;
+            margin-right: 5px;
+        }
+
+        .btn-primary {
+            background-color: var(--primary-color);
+            border-color: var(--primary-color);
+        }
+
+        .btn-primary:hover {
+            background-color: #004a99;
+            border-color: #004a99;
+        }
+
+        .loading-spinner {
+            display: none;
+            width: 3rem;
+            height: 3rem;
+            margin: 30px auto;
+            color: var(--primary-color);
+        }
+
+        .modal-content {
+            border-radius: 12px;
+            border: none;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+        }
+
+        .modal-header {
+            background-color: var(--primary-color);
+            color: white;
+            border-radius: 12px 12px 0 0;
+        }
+
+        .toast {
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        .form-control:focus, .form-select:focus {
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 0.25rem rgba(0, 98, 204, 0.25);
+        }
+
+        .amount-display {
+            font-weight: bold;
+            color: var(--primary-color);
+        }
+
+        .status-badge {
+            padding: 5px 10px;
+            border-radius: 15px;
+            font-size: 0.8rem;
+            font-weight: 500;
+        }
+
+        .status-active {
+            background-color: #d4edda;
+            color: #155724;
+        }
+
+        .status-expired {
+            background-color: #f8d7da;
+            color: #721c24;
+        }
+
+        .status-warning {
+            background-color: #fff3cd;
+            color: #856404;
+        }
+
+        .summary-card {
+            background: linear-gradient(135deg, #f8f9fa, #e9ecef);
+            border-radius: 12px;
+            padding: 20px;
+            margin-top: 20px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+
+        .summary-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 0;
+            border-bottom: 1px solid #dee2e6;
+        }
+
+        .summary-item:last-child {
+            border-bottom: none;
+        }
+
+        .summary-label {
+            font-weight: 600;
+            color: #495057;
+        }
+
+        .summary-value {
+            font-weight: 700;
+            font-size: 1.2rem;
+            color: var(--primary-color);
+        }
+
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .form-control:read-only {
+            background-color: #e9ecef;
+            opacity: 1;
+        }
+
+        @media (max-width: 768px) {
+            .header-section {
+                padding: 20px 0;
+            }
+
+            .action-buttons {
+                display: flex;
+                flex-direction: column;
+                gap: 5px;
+            }
+
+            .action-buttons .btn {
+                width: 100%;
+                margin-right: 0;
+            }
+            .btn-info {
+                background-color: var(--secondary-color);
+                border-color: var(--secondary-color);
+            }
+
+            .btn-info:hover {
+                background-color: #004a99;
+                border-color: #004a99;
+            }
+            .summary-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+        /* 详情模态框样式 */
+        #detailModal .table th {
+            background-color: #f8f9fa;
+            font-weight: 600;
+        }
+
+        #detailModal .table-bordered th,
+        #detailModal .table-bordered td {
+            border: 1px solid #dee2e6;
+            padding: 8px 12px;
+        }
+
+        #businessContractsTable {
+            font-size: 0.875rem;
+        }
+
+        #businessContractsTable th {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 10px 8px;
+        }
+
+        #businessContractsTable td {
+            padding: 8px;
+            vertical-align: middle;
+        }
+        /* 导航栏样式 */
+        .system-navbar {
+            background: linear-gradient(135deg, #2c3e50, #4a6491);
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            padding: 0;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+        }
+
+        .system-navbar .nav-link {
+            color: rgba(255,255,255,0.85);
+            padding: 15px 20px;
+            font-weight: 500;
+            transition: all 0.3s;
+            border-bottom: 3px solid transparent;
+        }
+
+        .system-navbar .nav-link:hover {
+            color: white;
+            background-color: rgba(255,255,255,0.1);
+        }
+
+        .system-navbar .nav-link.active {
+            color: white;
+            border-bottom-color: #20c997;
+            background-color: rgba(255,255,255,0.05);
+        }
+
+        .system-navbar .navbar-brand {
+            color: white;
+            font-weight: 600;
+            font-size: 1.3rem;
+            padding: 15px 20px;
+        }
+
+        .system-navbar .navbar-brand i {
+            margin-right: 8px;
+        }
+
+        .system-navbar .nav-item {
+            position: relative;
+        }
+
+        /* 页面容器样式调整 */
+        .header-section {
+            margin-top: 0 !important;
+            border-radius: 0 0 20px 20px;
+        }
+
+        /* 响应式调整 */
+        @media (max-width: 768px) {
+            .system-navbar .navbar-brand {
+                font-size: 1.1rem;
+                padding: 12px 15px;
+            }
+
+            .system-navbar .nav-link {
+                padding: 12px 15px;
+                font-size: 0.9rem;
+            }
+        }/* 导航栏样式 */
+        .system-navbar {
+            background: linear-gradient(135deg, #2c3e50, #4a6491);
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            padding: 0;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+        }
+
+        .system-navbar .nav-link {
+            color: rgba(255,255,255,0.85);
+            padding: 15px 20px;
+            font-weight: 500;
+            transition: all 0.3s;
+            border-bottom: 3px solid transparent;
+        }
+
+        .system-navbar .nav-link:hover {
+            color: white;
+            background-color: rgba(255,255,255,0.1);
+        }
+
+        .system-navbar .nav-link.active {
+            color: white;
+            border-bottom-color: #20c997;
+            background-color: rgba(255,255,255,0.05);
+        }
+
+        .system-navbar .navbar-brand {
+            color: white;
+            font-weight: 600;
+            font-size: 1.3rem;
+            padding: 15px 20px;
+        }
+
+        .system-navbar .navbar-brand i {
+            margin-right: 8px;
+        }
+
+        .system-navbar .nav-item {
+            position: relative;
+        }
+
+        /* 页面容器样式调整 */
+        .header-section {
+            margin-top: 0 !important;
+            border-radius: 0 0 20px 20px;
+        }
+
+        /* 响应式调整 */
+        @media (max-width: 768px) {
+            .system-navbar .navbar-brand {
+                font-size: 1.1rem;
+                padding: 12px 15px;
+            }
+
+            .system-navbar .nav-link {
+                padding: 12px 15px;
+                font-size: 0.9rem;
+            }
+        }
+    </style>
+</head>
+<body>
+<nav class="navbar navbar-expand-lg system-navbar">
+    <div class="container-fluid">
+        <a class="navbar-brand" href="#">
+            <i class="bi bi-gear-fill"></i> 额度台账
+        </a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#systemNavbar">
+                <span class="navbar-toggler-icon text-white">
+                    <i class="bi bi-list"></i>
+                </span>
+        </button>
+        <div class="collapse navbar-collapse" id="systemNavbar">
+            <ul class="navbar-nav ms-auto">
+                <li class="nav-item">
+                    <a class="nav-link" href="business_contract">
+                        <i class="bi bi-file-earmark-text me-1"></i> 业务合同管理
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="credit_contract">
+                        <i class="bi bi-file-earmark-check me-1"></i> 额度合同管理
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="category">
+                        <i class="bi bi-tags me-1"></i> 类别管理
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="company">
+                        <i class="bi bi-building me-1"></i> 公司管理
+                    </a>
+                </li>
+            </ul>
+        </div>
+    </div>
+</nav>
+<!-- 顶部标题区域 -->
+<div class="header-section">
+    <div class="container">
+        <div class="row align-items-center">
+            <div class="col-md-6">
+                <h1><i class="bi bi-file-earmark-text"></i> 额度合同管理</h1>
+                <p class="lead">管理公司额度合同信息</p>
+            </div>
+            <div class="col-md-6 text-end">
+                <button class="btn btn-light btn-lg" data-bs-toggle="modal" data-bs-target="#contractModal">
+                    <i class="bi bi-plus-circle"></i> 添加新合同
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="container mb-5">
+    <!-- 搜索区域 -->
+    <div class="search-container">
+        <div class="row">
+            <div class="col-md-6">
+                <div class="input-group mb-3">
+                    <span class="input-group-text"><i class="bi bi-search"></i></span>
+                    <input type="text" id="searchInput" class="form-control form-control-lg" placeholder="输入合同号或公司名称搜索...">
+                    <button class="btn btn-primary" type="button" id="searchButton">
+                        <i class="bi bi-search"></i> 搜索
+                    </button>
+                </div>
+            </div>
+            <div class="col-md-6 text-end d-flex align-items-center justify-content-end">
+                <button class="btn btn-outline-secondary me-2" id="resetButton">
+                    <i class="bi bi-arrow-clockwise"></i> 重置
+                </button>
+                <div class="dropdown me-2">
+                    <button class="btn btn-outline-primary dropdown-toggle" type="button" id="filterDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+                        <i class="bi bi-funnel"></i> 状态筛选
+                    </button>
+                    <ul class="dropdown-menu" aria-labelledby="filterDropdown">
+                        <li><a class="dropdown-item filter-option" href="#" data-filter="active">有效合同</a></li>
+                        <li><a class="dropdown-item filter-option" href="#" data-filter="expired">已过期</a></li>
+                        <li><a class="dropdown-item filter-option" href="#" data-filter="expiring">即将到期</a></li>
+                    </ul>
+                </div>
+                <!-- 新增公司筛选下拉框 -->
+                <div class="dropdown">
+                    <button class="btn btn-outline-info dropdown-toggle" type="button" id="companyFilterDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+                        <i class="bi bi-building"></i> 公司筛选
+                    </button>
+                    <ul class="dropdown-menu" aria-labelledby="companyFilterDropdown">
+                        <li><a class="dropdown-item company-filter-option" href="#" data-company-id="">所有公司</a></li>
+                        <!-- 公司选项将通过JavaScript动态加载 -->
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 额度合同列表 -->
+    <div class="table-container">
+        <div class="table-responsive">
+            <table class="table table-hover contract-table" id="contractTable">
+                <thead>
+                <tr>
+                    <th>合同号</th>
+                    <th>公司名称</th>
+                    <th>额度金额</th>
+                    <th>额度余额</th>
+                    <th>敞口金额</th>
+                    <th>敞口余额</th>
+                    <th>有效期</th>
+                    <th>状态</th>
+                    <th>操作</th>
+                </tr>
+                </thead>
+                <tbody id="contractList">
+                <!-- 合同数据将在这里动态加载 -->
+                </tbody>
+            </table>
+        </div>
+        <div class="d-flex justify-content-center">
+            <div class="spinner-border text-primary loading-spinner" id="loadingSpinner" role="status">
+                <span class="visually-hidden">加载中...</span>
+            </div>
+        </div>
+        <div class="alert alert-warning text-center d-none" id="noDataAlert">
+            <i class="bi bi-info-circle"></i> 没有找到合同数据
+        </div>
+    </div>
+
+    <!-- 金额总计卡片 -->
+    <div class="summary-card">
+        <h5 class="mb-4"><i class="bi bi-calculator"></i> 金额总计</h5>
+        <div class="summary-grid">
+            <div class="summary-item">
+                <span class="summary-label">总额度金额:</span>
+                <span class="summary-value" id="totalCreditAmount">¥0.00</span>
+            </div>
+            <div class="summary-item">
+                <span class="summary-label">总额度余额:</span>
+                <span class="summary-value" id="totalCreditBalance">¥0.00</span>
+            </div>
+            <div class="summary-item">
+                <span class="summary-label">总敞口金额:</span>
+                <span class="summary-value" id="totalExposureAmount">¥0.00</span>
+            </div>
+            <div class="summary-item">
+                <span class="summary-label">总敞口余额:</span>
+                <span class="summary-value" id="totalExposureBalance">¥0.00</span>
+            </div>
+            <div class="summary-item">
+                <span class="summary-label">已使用额度:</span>
+                <span class="summary-value" id="totalUsedCredit">¥0.00</span>
+            </div>
+            <div class="summary-item">
+                <span class="summary-label">可用额度:</span>
+                <span class="summary-value" id="totalAvailableCredit">¥0.00</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 添加/编辑合同的模态框 -->
+<div class="modal fade" id="contractModal" tabindex="-1" aria-labelledby="contractModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="contractModalLabel">添加新合同</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form id="contractForm">
+                    <input type="hidden" id="contractId">
+
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="companySelect" class="form-label">公司名称 <span class="text-danger">*</span></label>
+                                <select class="form-select" id="companySelect" required>
+                                    <option value="">请选择公司</option>
+                                    <!-- 公司选项将通过JavaScript动态加载 -->
+                                </select>
+                                <div class="invalid-feedback">请选择公司</div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="contractNumber" class="form-label">合同编号 <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" id="contractNumber" required>
+                                <div class="invalid-feedback">请输入合同编号</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="startDate" class="form-label">起始日期 <span class="text-danger">*</span></label>
+                                <input type="date" class="form-control" id="startDate" required>
+                                <div class="invalid-feedback">请选择起始日期</div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="endDate" class="form-label">结束日期 <span class="text-danger">*</span></label>
+                                <input type="date" class="form-control" id="endDate" required>
+                                <div class="invalid-feedback">请选择结束日期</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="creditAmount" class="form-label">额度金额 (元) <span class="text-danger">*</span></label>
+                                <input type="number" class="form-control" id="creditAmount" step="0.01" min="0.01" required>
+                                <div class="invalid-feedback">请输入有效的额度金额</div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="exposureAmount" class="form-label">敞口金额 (元) <span class="text-danger">*</span></label>
+                                <input type="number" class="form-control" id="exposureAmount" step="0.01" min="0" required>
+                                <div class="invalid-feedback">请输入有效的敞口金额</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="creditBalance" class="form-label">额度余额 (元) <span class="text-danger">*</span></label>
+                                <input type="number" class="form-control" id="creditBalance" step="0.01" min="0" readonly required>
+                                <div class="invalid-feedback">请输入有效的额度余额</div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="exposureBalance" class="form-label">敞口余额 (元) <span class="text-danger">*</span></label>
+                                <input type="number" class="form-control" id="exposureBalance" step="0.01" min="0" readonly required>
+                                <div class="invalid-feedback">请输入有效的敞口余额</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="nextReviewDate" class="form-label">下次年审日期</label>
+                                <input type="date" class="form-control" id="nextReviewDate">
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-primary" id="saveContract">保存</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 删除确认模态框 -->
+<div class="modal fade" id="deleteConfirmModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">确认删除</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p>您确定要删除合同 <strong id="deleteContractNumber"></strong> 吗？此操作不可逆。</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-danger" id="confirmDelete">确认删除</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 额度合同详情模态框 -->
+<div class="modal fade" id="detailModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="bi bi-list-ul"></i> 额度合同详情</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row mb-4">
+                    <div class="col-md-6">
+                        <h6>合同基本信息</h6>
+                        <table class="table table-bordered">
+                            <tr>
+                                <th width="40%">合同号:</th>
+                                <td id="detailContractNumber">-</td>
+                            </tr>
+                            <tr>
+                                <th>公司名称:</th>
+                                <td id="detailCompanyName">-</td>
+                            </tr>
+                            <tr>
+                                <th>额度金额:</th>
+                                <td id="detailCreditAmount">-</td>
+                            </tr>
+                            <tr>
+                                <th>额度余额:</th>
+                                <td id="detailCreditBalance">-</td>
+                            </tr>
+                            <tr>
+                                <th>敞口金额:</th>
+                                <td id="detailExposureAmount">-</td>
+                            </tr>
+                            <tr>
+                                <th>敞口余额:</th>
+                                <td id="detailExposureBalance">-</td>
+                            </tr>
+                        </table>
+                    </div>
+                    <div class="col-md-6">
+                        <h6>时间信息</h6>
+                        <table class="table table-bordered">
+                            <tr>
+                                <th width="40%">起始日期:</th>
+                                <td id="detailStartDate">-</td>
+                            </tr>
+                            <tr>
+                                <th>结束日期:</th>
+                                <td id="detailEndDate">-</td>
+                            </tr>
+                            <tr>
+                                <th>下次年审日期:</th>
+                                <td id="detailNextReviewDate">-</td>
+                            </tr>
+                            <tr>
+                                <th>合同状态:</th>
+                                <td id="detailStatus">-</td>
+                            </tr>
+                            <tr>
+                                <th>已使用额度:</th>
+                                <td id="detailUsedCredit">-</td>
+                            </tr>
+                            <tr>
+                                <th>可用额度:</th>
+                                <td id="detailAvailableCredit">-</td>
+                            </tr>
+                        </table>
+                    </div>
+                </div>
+
+                <h6 class="mb-3">关联的业务合同</h6>
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover" id="businessContractsTable">
+                        <thead>
+                        <tr>
+                            <th>业务合同号</th>
+                            <th>业务分类</th>
+                            <th>业务金额</th>
+                            <th>敞口金额</th>
+                            <th>起始日期</th>
+                            <th>结束日期</th>
+                            <th>状态</th>
+                            <th>操作</th>
+                        </tr>
+                        </thead>
+                        <tbody id="businessContractsList">
+                        <!-- 业务合同数据将在这里动态加载 -->
+                        </tbody>
+                    </table>
+                </div>
+                <div class="alert alert-info d-none" id="noBusinessContractsAlert">
+                    <i class="bi bi-info-circle"></i> 该额度合同下暂无业务合同
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">关闭</button>
+                <button type="button" class="btn btn-primary" onclick="openBusinessContractPage()">
+                    <i class="bi bi-plus-circle"></i> 新建业务合同
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 成功提示Toast -->
+<div class="toast-container position-fixed top-0 end-0 p-3">
+    <div id="successToast" class="toast" role="alert" aria-live="assertive" aria-atomic="true">
+        <div class="toast-header bg-success text-white">
+            <strong class="me-auto"><i class="bi bi-check-circle"></i> 成功</strong>
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="toast" aria-label="Close"></button>
+        </div>
+        <div class="toast-body" id="successMessage">
+            操作成功完成
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    // API基础URL
+    const API_BASE_URL = 'api/credit-contracts';
+    const COMPANY_API_URL = 'api/companies';
+
+    // DOM元素
+    const contractList = document.getElementById('contractList');
+    const loadingSpinner = document.getElementById('loadingSpinner');
+    const noDataAlert = document.getElementById('noDataAlert');
+    const searchInput = document.getElementById('searchInput');
+    const searchButton = document.getElementById('searchButton');
+    const resetButton = document.getElementById('resetButton');
+    const companySelect = document.getElementById('companySelect');
+    const contractModal = new bootstrap.Modal(document.getElementById('contractModal'));
+    const deleteModal = new bootstrap.Modal(document.getElementById('deleteConfirmModal'));
+    const successToast = new bootstrap.Toast(document.getElementById('successToast'));
+
+    // 总计元素
+    const totalCreditAmount = document.getElementById('totalCreditAmount');
+    const totalCreditBalance = document.getElementById('totalCreditBalance');
+    const totalExposureAmount = document.getElementById('totalExposureAmount');
+    const totalExposureBalance = document.getElementById('totalExposureBalance');
+    const totalUsedCredit = document.getElementById('totalUsedCredit');
+    const totalAvailableCredit = document.getElementById('totalAvailableCredit');
+
+    // 全局变量
+    let currentContractId = null;
+    let contracts = [];
+    let companies = [];
+    let currentFilteredContracts = [];
+
+    // 页面加载完成后初始化
+    document.addEventListener('DOMContentLoaded', () => {
+        loadCompanies().then(() => {
+            loadContracts();
+            populateCompanyFilter(); // 填充公司筛选下拉框
+        });
+
+        // 事件监听
+        searchButton.addEventListener('click', handleSearch);
+        resetButton.addEventListener('click', resetSearch);
+        document.getElementById('saveContract').addEventListener('click', saveContract);
+        document.getElementById('confirmDelete').addEventListener('click', confirmDelete);
+
+        // 筛选选项点击事件
+        document.querySelectorAll('.filter-option').forEach(option => {
+            option.addEventListener('click', (e) => {
+                e.preventDefault();
+                const filter = e.target.dataset.filter;
+                filterContracts(filter);
+            });
+        });
+
+        // 公司筛选选项点击事件
+        document.querySelectorAll('.company-filter-option').forEach(option => {
+            option.addEventListener('click', (e) => {
+                e.preventDefault();
+                const companyId = e.target.dataset.companyId;
+                filterByCompany(companyId);
+            });
+        });
+
+        // 金额验证和自动填充
+        document.getElementById('creditAmount').addEventListener('change', function() {
+            document.getElementById('creditBalance').value = this.value;
+            validateAmounts();
+        });
+
+        document.getElementById('exposureAmount').addEventListener('change', function() {
+            document.getElementById('exposureBalance').value = this.value;
+            validateAmounts();
+        });
+
+        document.getElementById('creditBalance').addEventListener('change', validateAmounts);
+        document.getElementById('exposureBalance').addEventListener('change', validateAmounts);
+
+        // 日期验证
+        document.getElementById('startDate').addEventListener('change', validateDates);
+        document.getElementById('endDate').addEventListener('change', validateDates);
+
+        // 回车键搜索
+        searchInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                handleSearch();
+            }
+        });
+    });
+
+    // 加载公司列表
+    async function loadCompanies() {
+        try {
+            const response = await fetch(COMPANY_API_URL);
+            if (response.ok) {
+                companies = await response.json();
+                populateCompanySelect();
+            } else {
+                throw new Error('获取公司数据失败');
+            }
+        } catch (error) {
+            showError('加载公司数据时出错: ' + error.message);
+        }
+    }
+
+    // 填充公司下拉框
+    function populateCompanySelect() {
+        companySelect.innerHTML = '<option value="">请选择公司</option>';
+        companies.forEach(company => {
+            const option = document.createElement('option');
+            option.value = company.companyId;
+            option.textContent = company.name;
+            companySelect.appendChild(option);
+        });
+    }
+
+    // 填充公司筛选下拉框
+    function populateCompanyFilter() {
+        const companyFilterDropdown = document.querySelector('#companyFilterDropdown + .dropdown-menu');
+        companyFilterDropdown.innerHTML = '<li><a class="dropdown-item company-filter-option" href="#" data-company-id="">所有公司</a></li>';
+
+        companies.forEach(company => {
+            const li = document.createElement('li');
+            const a = document.createElement('a');
+            a.classList.add('dropdown-item', 'company-filter-option');
+            a.href = '#';
+            a.dataset.companyId = company.companyId;
+            a.textContent = company.name;
+            li.appendChild(a);
+            companyFilterDropdown.appendChild(li);
+        });
+
+        // 重新绑定事件监听
+        document.querySelectorAll('.company-filter-option').forEach(option => {
+            option.addEventListener('click', (e) => {
+                e.preventDefault();
+                const companyId = e.target.dataset.companyId;
+                filterByCompany(companyId);
+            });
+        });
+    }
+
+    // 按公司筛选合同
+    function filterByCompany(companyId) {
+        if (!companyId) {
+            currentFilteredContracts = contracts;
+        } else {
+            currentFilteredContracts = contracts.filter(contract =>
+                contract.company.companyId == companyId
+            );
+        }
+
+        renderContracts(currentFilteredContracts);
+        updateSummary(currentFilteredContracts);
+
+        // 更新公司筛选按钮文本
+        if (companyId) {
+            const selectedCompany = companies.find(c => c.companyId == companyId);
+            document.getElementById('companyFilterDropdown').innerHTML =
+                `<i class="bi bi-building"></i> ${selectedCompany.name}`;
+        } else {
+            document.getElementById('companyFilterDropdown').innerHTML =
+                `<i class="bi bi-building"></i> 公司筛选`;
+        }
+    }
+
+    // 加载合同列表
+    async function loadContracts() {
+        showLoading(true);
+        try {
+            const response = await fetch(API_BASE_URL);
+            if (response.ok) {
+                contracts = await response.json();
+                currentFilteredContracts = contracts;
+                renderContracts(contracts);
+                updateSummary(contracts);
+            } else {
+                throw new Error('获取合同数据失败');
+            }
+        } catch (error) {
+            showError('加载合同数据时出错: ' + error.message);
+        } finally {
+            showLoading(false);
+        }
+    }
+
+    // 更新金额总计
+    function updateSummary(contracts) {
+        let creditAmountTotal = 0;
+        let creditBalanceTotal = 0;
+        let exposureAmountTotal = 0;
+        let exposureBalanceTotal = 0;
+
+        contracts.forEach(contract => {
+            creditAmountTotal += parseFloat(contract.creditAmount);
+            creditBalanceTotal += parseFloat(contract.creditBalance);
+            exposureAmountTotal += parseFloat(contract.exposureAmount);
+            exposureBalanceTotal += parseFloat(contract.exposureBalance);
+        });
+
+        const usedCreditTotal = creditAmountTotal - creditBalanceTotal;
+        const availableCreditTotal = creditBalanceTotal - exposureBalanceTotal;
+
+        totalCreditAmount.textContent = `¥${creditAmountTotal.toLocaleString('zh-CN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
+        totalCreditBalance.textContent = `¥${creditBalanceTotal.toLocaleString('zh-CN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
+        totalExposureAmount.textContent = `¥${exposureAmountTotal.toLocaleString('zh-CN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
+        totalExposureBalance.textContent = `¥${exposureBalanceTotal.toLocaleString('zh-CN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
+        totalUsedCredit.textContent = `¥${usedCreditTotal.toLocaleString('zh-CN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
+        totalAvailableCredit.textContent = `¥${availableCreditTotal.toLocaleString('zh-CN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
+    }
+
+    // 渲染合同列表
+    function renderContracts(contractsToRender) {
+        contractList.innerHTML = '';
+
+        if (contractsToRender.length === 0) {
+            noDataAlert.classList.remove('d-none');
+            return;
+        }
+
+        noDataAlert.classList.add('d-none');
+
+        contractsToRender.forEach(contract => {
+            const status = getContractStatus(contract);
+            const row = document.createElement('tr');
+            row.innerHTML = `
+                    <td>${contract.contractNumber}</td>
+                    <td>${contract.company.name}</td>
+                    <td class="amount-display">¥${formatNumber(contract.creditAmount)}</td>
+                    <td class="amount-display">¥${formatNumber(contract.creditBalance)}</td>
+                    <td class="amount-display">¥${formatNumber(contract.exposureAmount)}</td>
+                    <td class="amount-display">¥${formatNumber(contract.exposureBalance)}</td>
+                    <td>${formatDate(contract.startDate)} - ${formatDate(contract.endDate)}</td>
+                    <td><span class="status-badge ${getStatusClass(status)}">${status}</span></td>
+                    <td class="action-buttons">
+                        <button class="btn btn-sm btn-outline-info detail-btn" data-id="${contract.contractId}">
+                            <i class="bi bi-list-ul"></i> 详情
+                        </button>
+                        <button class="btn btn-sm btn-outline-primary edit-btn" data-id="${contract.contractId}">
+                            <i class="bi bi-pencil"></i> 编辑
+                        </button>
+                        <button class="btn btn-sm btn-outline-danger delete-btn" data-id="${contract.contractId}" data-number="${contract.contractNumber}">
+                            <i class="bi bi-trash"></i> 删除
+                        </button>
+                    </td>
+                `;
+            contractList.appendChild(row);
+        });
+
+        // 添加按钮事件监听
+        addButtonEventListeners();
+    }
+
+    // 格式化数字
+    function formatNumber(number) {
+        return parseFloat(number).toLocaleString('zh-CN', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+    }
+
+    // 添加按钮事件监听
+    function addButtonEventListeners() {
+        // 编辑按钮
+        document.querySelectorAll('.edit-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                const id = e.target.closest('.edit-btn').dataset.id;
+                editContract(id);
+            });
+        });
+
+        // 删除按钮
+        document.querySelectorAll('.delete-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                const id = e.target.closest('.delete-btn').dataset.id;
+                const number = e.target.closest('.delete-btn').dataset.number;
+                showDeleteConfirm(id, number);
+            });
+        });
+
+        // 详情按钮
+        document.querySelectorAll('.detail-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                const id = e.target.closest('.detail-btn').dataset.id;
+                showContractDetail(id);
+            });
+        });
+    }
+
+    // 获取合同状态
+    function getContractStatus(contract) {
+        const today = new Date();
+        const endDate = new Date(contract.endDate);
+
+        if (endDate < today) {
+            return '已过期';
+        }
+
+        const daysUntilExpiry = Math.ceil((endDate - today) / (1000 * 60 * 60 * 24));
+        if (daysUntilExpiry <= 30) {
+            return '即将到期';
+        }
+
+        return '有效';
+    }
+
+    // 获取状态样式类
+    function getStatusClass(status) {
+        switch (status) {
+            case '有效': return 'status-active';
+            case '已过期': return 'status-expired';
+            case '即将到期': return 'status-warning';
+            default: return '';
+        }
+    }
+
+    // 格式化日期
+    function formatDate(dateString) {
+        return new Date(dateString).toLocaleDateString('zh-CN');
+    }
+
+    // 搜索合同
+    async function handleSearch() {
+        const searchTerm = searchInput.value.trim().toLowerCase();
+
+        if (!searchTerm) {
+            currentFilteredContracts = contracts;
+            renderContracts(contracts);
+            updateSummary(contracts);
+            return;
+        }
+
+        const filteredContracts = contracts.filter(contract =>
+            contract.contractNumber.toLowerCase().includes(searchTerm) ||
+            contract.company.name.toLowerCase().includes(searchTerm)
+        );
+
+        currentFilteredContracts = filteredContracts;
+        renderContracts(filteredContracts);
+        updateSummary(filteredContracts);
+    }
+
+    // 筛选合同
+    function filterContracts(filter) {
+        const today = new Date();
+        let filteredContracts = [];
+
+        switch (filter) {
+            case 'active':
+                filteredContracts = contracts.filter(contract =>
+                    new Date(contract.endDate) >= today
+                );
+                break;
+            case 'expired':
+                filteredContracts = contracts.filter(contract =>
+                    new Date(contract.endDate) < today
+                );
+                break;
+            case 'expiring':
+                const thirtyDaysFromNow = new Date();
+                thirtyDaysFromNow.setDate(today.getDate() + 30);
+                filteredContracts = contracts.filter(contract => {
+                    const endDate = new Date(contract.endDate);
+                    return endDate >= today && endDate <= thirtyDaysFromNow;
+                });
+                break;
+            default:
+                filteredContracts = contracts;
+        }
+
+        currentFilteredContracts = filteredContracts;
+        renderContracts(filteredContracts);
+        updateSummary(filteredContracts);
+    }
+
+    // 重置搜索
+    function resetSearch() {
+        searchInput.value = '';
+        currentFilteredContracts = contracts;
+        renderContracts(contracts);
+        updateSummary(contracts);
+
+        // 重置公司筛选按钮文本
+        document.getElementById('companyFilterDropdown').innerHTML =
+            `<i class="bi bi-building"></i> 公司筛选`;
+    }
+
+    // 编辑合同
+    async function editContract(id) {
+        showLoading(true);
+        try {
+            const response = await fetch(`${API_BASE_URL}/${id}`);
+            if (response.ok) {
+                const contract = await response.json();
+
+                // 填充表单
+                document.getElementById('contractId').value = contract.contractId;
+                document.getElementById('companySelect').value = contract.company.companyId;
+                document.getElementById('contractNumber').value = contract.contractNumber;
+                document.getElementById('startDate').value = contract.startDate;
+                document.getElementById('endDate').value = contract.endDate;
+                document.getElementById('creditAmount').value = contract.creditAmount;
+                document.getElementById('exposureAmount').value = contract.exposureAmount;
+                document.getElementById('creditBalance').value = contract.creditBalance;
+                document.getElementById('exposureBalance').value = contract.exposureBalance;
+                document.getElementById('nextReviewDate').value = contract.nextReviewDate || '';
+
+                // 更新模态框标题
+                document.getElementById('contractModalLabel').textContent = '编辑合同';
+
+                // 显示模态框
+                contractModal.show();
+            } else {
+                throw new Error('获取合同详情失败');
+            }
+        } catch (error) {
+            showError('获取合同详情时出错: ' + error.message);
+        } finally {
+            showLoading(false);
+        }
+    }
+
+    // 显示删除确认对话框
+    function showDeleteConfirm(id, number) {
+        currentContractId = id;
+        document.getElementById('deleteContractNumber').textContent = number;
+        deleteModal.show();
+    }
+
+    // 保存合同
+    async function saveContract() {
+        if (!validateForm()) {
+            return;
+        }
+
+        const contractId = document.getElementById('contractId').value;
+        const companyId = document.getElementById('companySelect').value;
+        const selectedCompany = companies.find(c => c.companyId == companyId);
+
+        const contract = {
+            company: {
+                companyId: parseInt(companyId),
+                name: selectedCompany.name
+            },
+            contractNumber: document.getElementById('contractNumber').value,
+            startDate: document.getElementById('startDate').value,
+            endDate: document.getElementById('endDate').value,
+            creditAmount: parseFloat(document.getElementById('creditAmount').value),
+            exposureAmount: parseFloat(document.getElementById('exposureAmount').value),
+            creditBalance: parseFloat(document.getElementById('creditBalance').value),
+            exposureBalance: parseFloat(document.getElementById('exposureBalance').value),
+            nextReviewDate: document.getElementById('nextReviewDate').value || null
+        };
+
+        const url = contractId ? `${API_BASE_URL}/${contractId}` : API_BASE_URL;
+        const method = contractId ? 'PUT' : 'POST';
+
+        try {
+            const response = await fetch(url, {
+                method: method,
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(contract)
+            });
+
+            if (response.ok) {
+                const savedContract = await response.json();
+                showSuccess(contractId ? '合同更新成功' : '合同添加成功');
+                contractModal.hide();
+                loadContracts();
+                resetForm();
+            } else {
+                const error = await response.text();
+                throw new Error(error || (contractId ? '更新合同失败' : '添加合同失败'));
+            }
+        } catch (error) {
+            showError('保存合同时出错: ' + error.message);
+        }
+    }
+
+    // 确认删除
+    async function confirmDelete() {
+        try {
+            const response = await fetch(`${API_BASE_URL}/${currentContractId}`, {
+                method: 'DELETE'
+            });
+
+            if (response.ok) {
+                showSuccess('合同删除成功');
+                deleteModal.hide();
+                loadContracts();
+            } else {
+                throw new Error('删除合同失败');
+            }
+        } catch (error) {
+            showError('删除合同时出错: ' + error.message);
+        } finally {
+            currentContractId = null;
+        }
+    }
+
+    // 表单验证
+    function validateForm() {
+        let isValid = true;
+
+        // 重置验证状态
+        document.querySelectorAll('.form-control, .form-select').forEach(input => {
+            input.classList.remove('is-invalid');
+        });
+
+        // 检查必填字段
+        const requiredFields = [
+            'companySelect', 'contractNumber', 'startDate', 'endDate',
+            'creditAmount', 'exposureAmount', 'creditBalance', 'exposureBalance'
+        ];
+
+        requiredFields.forEach(field => {
+            const element = document.getElementById(field);
+            if (!element.value) {
+                element.classList.add('is-invalid');
+                isValid = false;
+            }
+        });
+
+        return isValid && validateAmounts() && validateDates();
+    }
+
+    // 金额验证
+    function validateAmounts() {
+        let isValid = true;
+
+        const creditAmount = parseFloat(document.getElementById('creditAmount').value) || 0;
+        const exposureAmount = parseFloat(document.getElementById('exposureAmount').value) || 0;
+        const creditBalance = parseFloat(document.getElementById('creditBalance').value) || 0;
+        const exposureBalance = parseFloat(document.getElementById('exposureBalance').value) || 0;
+
+        if (exposureAmount > creditAmount) {
+            document.getElementById('exposureAmount').classList.add('is-invalid');
+            showError('敞口金额不能超过额度金额');
+            isValid = false;
+        }
+
+        if (exposureBalance > creditBalance) {
+            document.getElementById('exposureBalance').classList.add('is-invalid');
+            showError('敞口余额不能超过额度余额');
+            isValid = false;
+        }
+
+        if (creditBalance > creditAmount) {
+            document.getElementById('creditBalance').classList.add('is-invalid');
+            showError('额度余额不能超过额度金额');
+            isValid = false;
+        }
+
+        return isValid;
+    }
+
+    // 日期验证
+    function validateDates() {
+        let isValid = true;
+
+        const startDate = new Date(document.getElementById('startDate').value);
+        const endDate = new Date(document.getElementById('endDate').value);
+
+        if (startDate && endDate && endDate <= startDate) {
+            document.getElementById('endDate').classList.add('is-invalid');
+            showError('结束日期必须在起始日期之后');
+            isValid = false;
+        }
+
+        return isValid;
+    }
+
+    // 重置表单
+    function resetForm() {
+        document.getElementById('contractForm').reset();
+        document.getElementById('contractId').value = '';
+        document.getElementById('contractModalLabel').textContent = '添加新合同';
+
+        // 重置余额字段为只读
+        document.getElementById('creditBalance').readOnly = true;
+        document.getElementById('exposureBalance').readOnly = true;
+    }
+
+    // 显示加载状态
+    function showLoading(show) {
+        if (show) {
+            loadingSpinner.style.display = 'block';
+        } else {
+            loadingSpinner.style.display = 'none';
+        }
+    }
+
+    // 显示成功消息
+    function showSuccess(message) {
+        document.getElementById('successMessage').textContent = message;
+        successToast.show();
+    }
+
+    // 显示错误消息
+    function showError(message) {
+        alert(message);
+    }
+
+    // 当模态框隐藏时重置表单
+    document.getElementById('contractModal').addEventListener('hidden.bs.modal', resetForm);
+    // 全局变量
+    let currentDetailContractId = null;
+    let detailModal = new bootstrap.Modal(document.getElementById('detailModal'));
+
+    // 显示合同详情
+    async function showContractDetail(id) {
+        showLoading(true);
+        try {
+            const response = await fetch(`${API_BASE_URL}/${id}`);
+            if (response.ok) {
+                const contract = await response.json();
+                currentDetailContractId = id;
+
+                // 填充基本信息
+                document.getElementById('detailContractNumber').textContent = contract.contractNumber;
+                document.getElementById('detailCompanyName').textContent = contract.company.name;
+                document.getElementById('detailCreditAmount').textContent = `¥${formatNumber(contract.creditAmount)}`;
+                document.getElementById('detailCreditBalance').textContent = `¥${formatNumber(contract.creditBalance)}`;
+                document.getElementById('detailExposureAmount').textContent = `¥${formatNumber(contract.exposureAmount)}`;
+                document.getElementById('detailExposureBalance').textContent = `¥${formatNumber(contract.exposureBalance)}`;
+                document.getElementById('detailStartDate').textContent = formatDate(contract.startDate);
+                document.getElementById('detailEndDate').textContent = formatDate(contract.endDate);
+                document.getElementById('detailNextReviewDate').textContent = contract.nextReviewDate ? formatDate(contract.nextReviewDate) : '-';
+
+                const status = getContractStatus(contract);
+                document.getElementById('detailStatus').innerHTML = `<span class="status-badge ${getStatusClass(status)}">${status}</span>`;
+
+                const usedCredit = parseFloat(contract.creditAmount) - parseFloat(contract.creditBalance);
+                const availableCredit = parseFloat(contract.creditBalance) - parseFloat(contract.exposureBalance);
+                document.getElementById('detailUsedCredit').textContent = `¥${formatNumber(usedCredit)}`;
+                document.getElementById('detailAvailableCredit').textContent = `¥${formatNumber(availableCredit)}`;
+
+                // 加载关联的业务合同
+                await loadBusinessContractsForCreditContract(id);
+
+                // 显示模态框
+                detailModal.show();
+            } else {
+                throw new Error('获取合同详情失败');
+            }
+        } catch (error) {
+            showError('获取合同详情时出错: ' + error.message);
+        } finally {
+            showLoading(false);
+        }
+    }
+
+    // 加载额度合同关联的业务合同
+    async function loadBusinessContractsForCreditContract(creditContractId) {
+        try {
+            const response = await fetch(`/api/business-contracts/by-credit-contract/${creditContractId}`);
+            const businessContractsList = document.getElementById('businessContractsList');
+            const noBusinessContractsAlert = document.getElementById('noBusinessContractsAlert');
+
+            if (response.ok) {
+                const businessContracts = await response.json();
+
+                businessContractsList.innerHTML = '';
+
+                if (businessContracts.length === 0) {
+                    noBusinessContractsAlert.classList.remove('d-none');
+                    return;
+                }
+
+                noBusinessContractsAlert.classList.add('d-none');
+
+                businessContracts.forEach(contract => {
+                    const status = getBusinessContractStatus(contract);
+                    const row = document.createElement('tr');
+                    row.innerHTML = `
+                    <td>${contract.contractNumber}</td>
+                    <td>${contract.category.name}</td>
+                    <td class="amount-display">¥${formatNumber(contract.businessAmount)}</td>
+                    <td class="amount-display">¥${formatNumber(contract.exposureAmount)}</td>
+                    <td>${formatDate(contract.startDate)}</td>
+                    <td>${formatDate(contract.endDate)}</td>
+                    <td><span class="status-badge ${getStatusClass(status)}">${status}</span></td>
+                    <td>
+                        <button class="btn btn-sm btn-outline-primary" onclick="editBusinessContract(${contract.businessContractId})">
+                            <i class="bi bi-pencil"></i> 编辑
+                        </button>
+                    </td>
+                `;
+                    businessContractsList.appendChild(row);
+                });
+            } else {
+                throw new Error('获取业务合同数据失败');
+            }
+        } catch (error) {
+            showError('加载业务合同时出错: ' + error.message);
+        }
+    }
+
+    // 获取业务合同状态
+    function getBusinessContractStatus(contract) {
+        const today = new Date();
+        const endDate = new Date(contract.endDate);
+
+        if (endDate < today) {
+            return '已过期';
+        }
+
+        const daysUntilExpiry = Math.ceil((endDate - today) / (1000 * 60 * 60 * 24));
+        if (daysUntilExpiry <= 30) {
+            return '即将到期';
+        }
+
+        return '有效';
+    }
+
+    // 打开业务合同页面
+    function openBusinessContractPage() {
+        if (currentDetailContractId) {
+            // 关闭详情模态框
+            detailModal.hide();
+            // 打开新标签页或跳转到业务合同页面，并传递额度合同ID
+            window.open(`business_contract?creditContractId=${currentDetailContractId}`, '_blank');
+        }
+    }
+
+    // 编辑业务合同（跳转到业务合同页面进行编辑）
+    function editBusinessContract(businessContractId) {
+        detailModal.hide();
+        window.open(`business_contract?editId=${businessContractId}`, '_blank');
+    }
+    // 当前页面高亮显示
+    document.addEventListener('DOMContentLoaded', function() {
+        const currentPage = window.location.pathname.split('/').pop();
+        const navLinks = document.querySelectorAll('.system-navbar .nav-link');
+
+        navLinks.forEach(link => {
+            const linkPage = link.getAttribute('href');
+            if (currentPage === linkPage) {
+                link.classList.add('active');
+            }
+        });
+    });
+</script>
+</body>
+</html>

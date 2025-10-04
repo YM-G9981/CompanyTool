@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>公司管理系统</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.3/font/bootstrap-icons.css">
+    <style>
+        .company-card {
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+        .company-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+        }
+        .action-buttons .btn {
+            margin-right: 5px;
+        }
+        .search-container {
+            background-color: #f8f9fa;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        .table-container {
+            background-color: white;
+            border-radius: 8px;
+            box-shadow: 0 0 15px rgba(0,0,0,0.05);
+            overflow: hidden;
+        }
+        .header-section {
+            background: linear-gradient(135deg, #0062cc, #0095ff);
+            color: white;
+            padding: 30px 0;
+            margin-bottom: 30px;
+            border-radius: 0 0 20px 20px;
+        }
+        .loading-spinner {
+            display: none;
+            width: 3rem;
+            height: 3rem;
+            margin: 20px auto;
+        }
+        #companyTable {
+            font-size: 0.95rem;
+        }
+        .sort-dropdown .dropdown-toggle::after {
+            margin-left: 0.5rem;
+        }
+        /* 导航栏样式 */
+        .system-navbar {
+            background: linear-gradient(135deg, #2c3e50, #4a6491);
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            padding: 0;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+        }
+
+        .system-navbar .nav-link {
+            color: rgba(255,255,255,0.85);
+            padding: 15px 20px;
+            font-weight: 500;
+            transition: all 0.3s;
+            border-bottom: 3px solid transparent;
+        }
+
+        .system-navbar .nav-link:hover {
+            color: white;
+            background-color: rgba(255,255,255,0.1);
+        }
+
+        .system-navbar .nav-link.active {
+            color: white;
+            border-bottom-color: #20c997;
+            background-color: rgba(255,255,255,0.05);
+        }
+
+        .system-navbar .navbar-brand {
+            color: white;
+            font-weight: 600;
+            font-size: 1.3rem;
+            padding: 15px 20px;
+        }
+
+        .system-navbar .navbar-brand i {
+            margin-right: 8px;
+        }
+
+        .system-navbar .nav-item {
+            position: relative;
+        }
+
+        /* 页面容器样式调整 */
+        .header-section {
+            margin-top: 0 !important;
+            border-radius: 0 0 20px 20px;
+        }
+
+        /* 响应式调整 */
+        @media (max-width: 768px) {
+            .system-navbar .navbar-brand {
+                font-size: 1.1rem;
+                padding: 12px 15px;
+            }
+
+            .system-navbar .nav-link {
+                padding: 12px 15px;
+                font-size: 0.9rem;
+            }
+        }/* 导航栏样式 */
+        .system-navbar {
+            background: linear-gradient(135deg, #2c3e50, #4a6491);
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            padding: 0;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+        }
+
+        .system-navbar .nav-link {
+            color: rgba(255,255,255,0.85);
+            padding: 15px 20px;
+            font-weight: 500;
+            transition: all 0.3s;
+            border-bottom: 3px solid transparent;
+        }
+
+        .system-navbar .nav-link:hover {
+            color: white;
+            background-color: rgba(255,255,255,0.1);
+        }
+
+        .system-navbar .nav-link.active {
+            color: white;
+            border-bottom-color: #20c997;
+            background-color: rgba(255,255,255,0.05);
+        }
+
+        .system-navbar .navbar-brand {
+            color: white;
+            font-weight: 600;
+            font-size: 1.3rem;
+            padding: 15px 20px;
+        }
+
+        .system-navbar .navbar-brand i {
+            margin-right: 8px;
+        }
+
+        .system-navbar .nav-item {
+            position: relative;
+        }
+
+        /* 页面容器样式调整 */
+        .header-section {
+            margin-top: 0 !important;
+            border-radius: 0 0 20px 20px;
+        }
+
+        /* 响应式调整 */
+        @media (max-width: 768px) {
+            .system-navbar .navbar-brand {
+                font-size: 1.1rem;
+                padding: 12px 15px;
+            }
+
+            .system-navbar .nav-link {
+                padding: 12px 15px;
+                font-size: 0.9rem;
+            }
+        }
+    </style>
+</head>
+<body>
+<nav class="navbar navbar-expand-lg system-navbar">
+    <div class="container-fluid">
+        <a class="navbar-brand" href="#">
+            <i class="bi bi-gear-fill"></i> 额度台账
+        </a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#systemNavbar">
+                <span class="navbar-toggler-icon text-white">
+                    <i class="bi bi-list"></i>
+                </span>
+        </button>
+        <div class="collapse navbar-collapse" id="systemNavbar">
+            <ul class="navbar-nav ms-auto">
+                <li class="nav-item">
+                    <a class="nav-link" href="business_contract">
+                        <i class="bi bi-file-earmark-text me-1"></i> 业务合同管理
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="credit_contract">
+                        <i class="bi bi-file-earmark-check me-1"></i> 额度合同管理
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="category">
+                        <i class="bi bi-tags me-1"></i> 类别管理
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="company">
+                        <i class="bi bi-building me-1"></i> 公司管理
+                    </a>
+                </li>
+            </ul>
+        </div>
+    </div>
+</nav>
+<!-- 顶部标题区域 -->
+<div class="header-section">
+    <div class="container">
+        <div class="row align-items-center">
+            <div class="col-md-6">
+                <h1><i class="bi bi-building"></i> 公司管理页面</h1>
+                <p class="lead">主体公司管理页面</p>
+            </div>
+            <div class="col-md-6 text-end">
+                <button class="btn btn-light btn-lg" data-bs-toggle="modal" data-bs-target="#companyModal">
+                    <i class="bi bi-plus-circle"></i> 添加新公司
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="container mb-5">
+    <!-- 搜索区域 -->
+    <div class="search-container">
+        <div class="row">
+            <div class="col-md-6">
+                <div class="input-group mb-3">
+                    <input type="text" id="searchInput" class="form-control form-control-lg" placeholder="输入公司名称进行搜索...">
+                    <button class="btn btn-primary" type="button" id="searchButton">
+                        <i class="bi bi-search"></i> 搜索
+                    </button>
+                </div>
+            </div>
+            <div class="col-md-6 text-end d-flex align-items-center justify-content-end">
+                <button class="btn btn-outline-secondary me-2" id="resetButton">
+                    <i class="bi bi-arrow-clockwise"></i> 重置
+                </button>
+                <div class="dropdown sort-dropdown">
+                    <button class="btn btn-outline-primary dropdown-toggle" type="button" id="sortDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+                        <i class="bi bi-sort-down"></i> 排序
+                    </button>
+                    <ul class="dropdown-menu" aria-labelledby="sortDropdown">
+                        <li><a class="dropdown-item sort-option" href="#" data-sort="id">按ID排序</a></li>
+                        <li><a class="dropdown-item sort-option" href="#" data-sort="name">按名称排序</a></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 公司列表 -->
+    <div class="table-container">
+        <div class="table-responsive">
+            <table class="table table-hover" id="companyTable">
+                <thead class="table-dark">
+                <tr>
+                    <th>ID</th>
+                    <th>公司名称</th>
+                    <th>操作</th>
+                </tr>
+                </thead>
+                <tbody id="companyList">
+                <!-- 公司数据将在这里动态加载 -->
+                </tbody>
+            </table>
+        </div>
+        <div class="d-flex justify-content-center">
+            <div class="spinner-border text-primary loading-spinner" id="loadingSpinner" role="status">
+                <span class="visually-hidden">加载中...</span>
+            </div>
+        </div>
+        <div class="alert alert-warning text-center d-none" id="noDataAlert">
+            <i class="bi bi-info-circle"></i> 没有找到公司数据
+        </div>
+    </div>
+</div>
+
+<!-- 添加/编辑公司的模态框 -->
+<div class="modal fade" id="companyModal" tabindex="-1" aria-labelledby="companyModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="companyModalLabel">添加新公司</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form id="companyForm">
+                    <input type="hidden" id="companyId">
+                    <div class="mb-3">
+                        <label for="companyName" class="form-label">公司名称</label>
+                        <input type="text" class="form-control" id="companyName" required>
+                        <div class="invalid-feedback">请输入公司名称</div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-primary" id="saveCompany">保存</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 删除确认模态框 -->
+<div class="modal fade" id="deleteConfirmModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">确认删除</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p>您确定要删除 <strong id="deleteCompanyName"></strong> 吗？此操作不可逆。</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-danger" id="confirmDelete">确认删除</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 成功提示Toast -->
+<div class="toast-container position-fixed top-0 end-0 p-3">
+    <div id="successToast" class="toast" role="alert" aria-live="assertive" aria-atomic="true">
+        <div class="toast-header bg-success text-white">
+            <strong class="me-auto"><i class="bi bi-check-circle"></i> 成功</strong>
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="toast" aria-label="Close"></button>
+        </div>
+        <div class="toast-body" id="successMessage">
+            操作成功完成
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    // API基础URL - 根据实际后端地址修改
+    const API_BASE_URL = 'api/companies';
+
+    // DOM元素
+    const companyList = document.getElementById('companyList');
+    const loadingSpinner = document.getElementById('loadingSpinner');
+    const noDataAlert = document.getElementById('noDataAlert');
+    const searchInput = document.getElementById('searchInput');
+    const searchButton = document.getElementById('searchButton');
+    const resetButton = document.getElementById('resetButton');
+    const companyForm = document.getElementById('companyForm');
+    const companyModal = new bootstrap.Modal(document.getElementById('companyModal'));
+    const deleteModal = new bootstrap.Modal(document.getElementById('deleteConfirmModal'));
+    const successToast = new bootstrap.Toast(document.getElementById('successToast'));
+
+    // 全局变量
+    let currentCompanyId = null;
+    let companies = [];
+    let currentSort = 'id'; // 默认按ID排序
+
+    // 页面加载完成后获取公司列表
+    document.addEventListener('DOMContentLoaded', () => {
+        loadCompanies();
+
+        // 事件监听
+        searchButton.addEventListener('click', handleSearch);
+        resetButton.addEventListener('click', resetSearch);
+        document.getElementById('saveCompany').addEventListener('click', saveCompany);
+        document.getElementById('confirmDelete').addEventListener('click', confirmDelete);
+
+        // 排序选项点击事件
+        document.querySelectorAll('.sort-option').forEach(option => {
+            option.addEventListener('click', (e) => {
+                e.preventDefault();
+                currentSort = e.target.dataset.sort;
+                sortCompanies(currentSort);
+            });
+        });
+
+        // 回车键搜索
+        searchInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                handleSearch();
+            }
+        });
+    });
+
+    // 加载公司列表
+    async function loadCompanies() {
+        showLoading(true);
+        try {
+            const response = await fetch(API_BASE_URL);
+            if (response.ok) {
+                companies = await response.json();
+                sortCompanies(currentSort);
+            } else {
+                throw new Error('获取公司数据失败');
+            }
+        } catch (error) {
+            showError('加载公司数据时出错: ' + error.message);
+        } finally {
+            showLoading(false);
+        }
+    }
+
+    // 排序公司
+    function sortCompanies(sortBy) {
+        if (sortBy === 'id') {
+            companies.sort((a, b) => a.companyId - b.companyId);
+        } else if (sortBy === 'name') {
+            companies.sort((a, b) => a.name.localeCompare(b.name));
+        }
+        renderCompanies(companies);
+    }
+
+    // 渲染公司列表
+    function renderCompanies(companiesToRender) {
+        companyList.innerHTML = '';
+
+        if (companiesToRender.length === 0) {
+            noDataAlert.classList.remove('d-none');
+            return;
+        }
+
+        noDataAlert.classList.add('d-none');
+
+        companiesToRender.forEach(company => {
+            const row = document.createElement('tr');
+            row.innerHTML = `
+                    <td>${company.companyId}</td>
+                    <td>${company.name}</td>
+                    <td class="action-buttons">
+                        <button class="btn btn-sm btn-outline-primary edit-btn" data-id="${company.companyId}">
+                            <i class="bi bi-pencil"></i> 编辑
+                        </button>
+                        <button class="btn btn-sm btn-outline-danger delete-btn" data-id="${company.companyId}" data-name="${company.name}">
+                            <i class="bi bi-trash"></i> 删除
+                        </button>
+                    </td>
+                `;
+            companyList.appendChild(row);
+        });
+
+        // 添加编辑和删除按钮的事件监听
+        document.querySelectorAll('.edit-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                const id = e.target.closest('.edit-btn').dataset.id;
+                editCompany(id);
+            });
+        });
+
+        document.querySelectorAll('.delete-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                const id = e.target.closest('.delete-btn').dataset.id;
+                const name = e.target.closest('.delete-btn').dataset.name;
+                showDeleteConfirm(id, name);
+            });
+        });
+    }
+
+    // 搜索公司
+    async function handleSearch() {
+        const searchTerm = searchInput.value.trim();
+
+        if (!searchTerm) {
+            sortCompanies(currentSort);
+            return;
+        }
+
+        showLoading(true);
+        try {
+            const response = await fetch(`${API_BASE_URL}/search?name=${encodeURIComponent(searchTerm)}`);
+            if (response.ok) {
+                const searchResults = await response.json();
+                renderCompanies(searchResults);
+            } else {
+                throw new Error('搜索失败');
+            }
+        } catch (error) {
+            showError('搜索公司时出错: ' + error.message);
+        } finally {
+            showLoading(false);
+        }
+    }
+
+    // 重置搜索
+    function resetSearch() {
+        searchInput.value = '';
+        loadCompanies();
+    }
+
+    // 编辑公司
+    async function editCompany(id) {
+        showLoading(true);
+        try {
+            const response = await fetch(`${API_BASE_URL}/${id}`);
+            if (response.ok) {
+                const company = await response.json();
+
+                // 填充表单
+                document.getElementById('companyId').value = company.companyId;
+                document.getElementById('companyName').value = company.name;
+
+                // 更新模态框标题
+                document.getElementById('companyModalLabel').textContent = '编辑公司';
+
+                // 显示模态框
+                companyModal.show();
+            } else {
+                throw new Error('获取公司详情失败');
+            }
+        } catch (error) {
+            showError('获取公司详情时出错: ' + error.message);
+        } finally {
+            showLoading(false);
+        }
+    }
+
+    // 保存公司（添加或更新）
+    async function saveCompany() {
+        const companyId = document.getElementById('companyId').value;
+        const companyName = document.getElementById('companyName').value.trim();
+
+        if (!companyName) {
+            document.getElementById('companyName').classList.add('is-invalid');
+            return;
+        }
+
+        document.getElementById('companyName').classList.remove('is-invalid');
+
+        const company = {
+            name: companyName
+        };
+
+        const url = companyId ? `${API_BASE_URL}/${companyId}` : API_BASE_URL;
+        const method = companyId ? 'PUT' : 'POST';
+
+        try {
+            const response = await fetch(url, {
+                method: method,
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(company)
+            });
+
+            if (response.ok) {
+                const savedCompany = await response.json();
+                showSuccess(companyId ? '公司更新成功' : '公司添加成功');
+                companyModal.hide();
+                loadCompanies();
+                resetForm();
+            } else {
+                throw new Error(companyId ? '更新公司失败' : '添加公司失败');
+            }
+        } catch (error) {
+            showError('保存公司时出错: ' + error.message);
+        }
+    }
+
+    // 显示删除确认对话框
+    function showDeleteConfirm(id, name) {
+        currentCompanyId = id;
+        document.getElementById('deleteCompanyName').textContent = name;
+        deleteModal.show();
+    }
+
+    // 确认删除
+    async function confirmDelete() {
+        if (!currentCompanyId) return;
+
+        try {
+            const response = await fetch(`${API_BASE_URL}/${currentCompanyId}`, {
+                method: 'DELETE'
+            });
+
+            if (response.ok) {
+                showSuccess('公司删除成功');
+                deleteModal.hide();
+                loadCompanies();
+            } else {
+                throw new Error('删除公司失败');
+            }
+        } catch (error) {
+            showError('删除公司时出错: ' + error.message);
+        } finally {
+            currentCompanyId = null;
+        }
+    }
+
+    // 重置表单
+    function resetForm() {
+        document.getElementById('companyForm').reset();
+        document.getElementById('companyId').value = '';
+        document.getElementById('companyModalLabel').textContent = '添加新公司';
+        document.getElementById('companyName').classList.remove('is-invalid');
+    }
+
+    // 显示加载状态
+    function showLoading(show) {
+        if (show) {
+            loadingSpinner.style.display = 'block';
+        } else {
+            loadingSpinner.style.display = 'none';
+        }
+    }
+
+    // 显示成功消息
+    function showSuccess(message) {
+        document.getElementById('successMessage').textContent = message;
+        successToast.show();
+    }
+
+    // 显示错误消息
+    function showError(message) {
+        alert(message); // 简化处理，实际项目中可以使用更优雅的错误提示方式
+    }
+
+    // 当模态框隐藏时重置表单
+    document.getElementById('companyModal').addEventListener('hidden.bs.modal', resetForm);
+    // 当前页面高亮显示
+    document.addEventListener('DOMContentLoaded', function() {
+        const currentPage = window.location.pathname.split('/').pop();
+        const navLinks = document.querySelectorAll('.system-navbar .nav-link');
+
+        navLinks.forEach(link => {
+            const linkPage = link.getAttribute('href');
+            if (currentPage === linkPage) {
+                link.classList.add('active');
+            }
+        });
+    });
+    // 当前页面高亮显示
+    document.addEventListener('DOMContentLoaded', function() {
+        const currentPage = window.location.pathname.split('/').pop();
+        const navLinks = document.querySelectorAll('.system-navbar .nav-link');
+
+        navLinks.forEach(link => {
+            const linkPage = link.getAttribute('href');
+            if (currentPage === linkPage) {
+                link.classList.add('active');
+            }
+        });
+    });
+</script>
+</body>
+</html>
