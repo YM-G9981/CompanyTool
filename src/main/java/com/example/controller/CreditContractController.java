@@ -1,19 +1,32 @@
 package com.example.controller;
 
+import com.example.dto.BusinessContractImportDTO;
+import com.example.dto.CreditContractImportDTO;
+import com.example.entity.BusinessContract;
+import com.example.entity.Category;
+import com.example.entity.Company;
 import com.example.entity.CreditContract;
-import com.example.service.CreditContractService;
+import com.example.service.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
 import jakarta.validation.Valid;
+
+import java.io.IOException;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicInteger;
 
 @RestController
 @RequestMapping("/api/credit-contracts")
@@ -22,6 +35,18 @@ public class CreditContractController {
 
     @Autowired
     private CreditContractService creditContractService;
+
+    @Autowired
+    private CreditContractExportService creditContractExportService;
+
+    @Autowired
+    private CompanyService companyService;
+
+    @Autowired
+    private CategoryService categoryService;
+
+    @Autowired
+    private BusinessContractService businessContractService;
 
     // 获取所有额度合同
     @GetMapping
@@ -202,4 +227,108 @@ public class CreditContractController {
             return new ResponseEntity<>(HttpStatus.INTERNAL_SERVER_ERROR);
         }
     }
+    //导出单个额度合同
+    @GetMapping("/{id}/export")
+    public ResponseEntity<byte[]> exportCreditContract(@PathVariable Integer id) {
+        try {
+            byte[] excelData = creditContractExportService.exportSingleCreditContractToExcel(id);
+
+            CreditContract creditContract = creditContractService.getCreditContractById(id)
+                    .orElseThrow(() -> new IllegalArgumentException("额度合同不存在"));
+
+            String fileName = creditContract.getCompany().getName() + "_" +
+                    creditContract.getContractNumber() + ".xlsx";
+
+            return ResponseEntity.ok()
+                    .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + fileName + "\"")
+                    .contentType(MediaType.APPLICATION_OCTET_STREAM)
+                    .body(excelData);
+        } catch (IOException e) {
+            return new ResponseEntity<>(HttpStatus.INTERNAL_SERVER_ERROR);
+        }
+    }
+    //导出所有额度合同
+    @GetMapping("/export/all")
+    public ResponseEntity<byte[]> exportAllCreditContracts() {
+        try {
+            byte[] excelData = creditContractExportService.exportAllCreditContractsToExcel();
+
+            String fileName = "额度合同汇总_" +
+                    LocalDate.now().format(DateTimeFormatter.ofPattern("yyyyMMdd")) +
+                    ".xlsx";
+
+            return ResponseEntity.ok()
+                    .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + fileName + "\"")
+                    .contentType(MediaType.APPLICATION_OCTET_STREAM)
+                    .body(excelData);
+
+        } catch (IOException e) {
+            return new ResponseEntity<>(HttpStatus.INTERNAL_SERVER_ERROR);
+        }
+    }// 在CreditContractController.java中添加导入接口
+    @PostMapping("/import")
+    public ResponseEntity<Map<String, Object>> importCreditContract(@RequestBody CreditContractImportDTO importData) {
+        Map<String, Object> result = new HashMap<>();
+
+        try {
+            // 处理公司 - 如果不存在则创建
+            Company company = companyService.findByName(importData.getCreditContract().getCompanyName())
+                    .orElseGet(() -> {
+                        Company newCompany = new Company(importData.getCreditContract().getCompanyName());
+                        return companyService.createCompany(newCompany);
+                    });
+
+            // 创建额度合同
+            CreditContract creditContract = new CreditContract();
+            creditContract.setCompany(company);
+            creditContract.setContractNumber(importData.getCreditContract().getContractNumber());
+            creditContract.setStartDate(importData.getCreditContract().getStartDate());
+            creditContract.setEndDate(importData.getCreditContract().getEndDate());
+            creditContract.setCreditAmount(importData.getCreditContract().getCreditAmount());
+            creditContract.setExposureAmount(importData.getCreditContract().getExposureAmount());
+            creditContract.setCreditBalance(importData.getCreditContract().getCreditBalance());
+            creditContract.setExposureBalance(importData.getCreditContract().getExposureBalance());
+            creditContract.setNextReviewDate(importData.getCreditContract().getNextReviewDate());
+
+            CreditContract savedCreditContract = creditContractService.createCreditContract(creditContract);
+
+            // 处理业务合同
+            AtomicInteger createdCategories = new AtomicInteger();
+            for (BusinessContractImportDTO businessContractDTO : importData.getBusinessContracts()) {
+                // 处理分类 - 如果不存在则创建
+                Category category = categoryService.findByName(businessContractDTO.getCategoryName())
+                        .orElseGet(() -> {
+                            Category newCategory = new Category(businessContractDTO.getCategoryName());
+                            createdCategories.getAndIncrement();
+                            return categoryService.createCategory(newCategory);
+                        });
+
+                // 创建业务合同
+                BusinessContract businessContract = new BusinessContract();
+                businessContract.setCreditContract(savedCreditContract);
+                businessContract.setCategory(category);
+                businessContract.setContractNumber(businessContractDTO.getContractNumber());
+                businessContract.setStartDate(businessContractDTO.getStartDate());
+                businessContract.setEndDate(businessContractDTO.getEndDate());
+                businessContract.setBusinessAmount(businessContractDTO.getBusinessAmount());
+                businessContract.setExposureAmount(businessContractDTO.getExposureAmount());
+
+                businessContractService.createBusinessContract(businessContract);
+            }
+
+            result.put("success", true);
+            result.put("message", "导入成功");
+            result.put("createdCompanies", company.getCompanyId() == null ? 1 : 0); // 如果是新创建的
+            result.put("createdCategories", createdCategories);
+
+            return ResponseEntity.ok(result);
+
+        } catch (Exception e) {
+            result.put("success", false);
+            result.put("message", "导入失败: " + e.getMessage());
+            return ResponseEntity.badRequest().body(result);
+        }
+    }
+
+
 }

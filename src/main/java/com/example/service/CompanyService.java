@@ -53,4 +53,7 @@ public class CompanyService {
         }
         return companyRepository.findByNameContainingIgnoreCase(name);
     }
+    public Optional<Company> findByName(String name) {
+        return companyRepository.findByName(name);
+    }
 }

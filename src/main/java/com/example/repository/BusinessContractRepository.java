@@ -108,4 +108,7 @@ public interface BusinessContractRepository extends JpaRepository<BusinessContra
     BusinessContract findBusinessContractByContractNumber(String contractNumber);
     // 根据起始日期范围查询
     List<BusinessContract> findByStartDateBetween(LocalDate startDateFrom, LocalDate startDateTo);
+
+    @Query("SELECT COUNT(bc) FROM BusinessContract bc WHERE bc.creditContract.contractId = :contractId")
+    Long countByCreditContractContractId(int contractId);
 }

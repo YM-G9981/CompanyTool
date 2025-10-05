@@ -8,8 +8,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
-import java.util.Optional;
+import java.util.*;
 
 
 @RestController
@@ -128,4 +127,25 @@ public class CompanyController {
             return new ResponseEntity<>(HttpStatus.INTERNAL_SERVER_ERROR);
         }
     }
+    // CompanyController.java 中添加批量导入接口
+    @PostMapping("/batch")
+    public ResponseEntity<Map<String, Object>> batchImportCompanies(@RequestBody List<Company> companies) {
+        Map<String, Object> result = new HashMap<>();
+        List<String> errors = new ArrayList<>();
+        int successCount = 0;
+
+        for (Company company : companies) {
+            try {
+                companyService.createCompany(company);
+                successCount++;
+            } catch (Exception e) {
+                errors.add(company.getName() + ": " + e.getMessage());
+            }
+        }
+        result.put("successCount", successCount);
+        result.put("failureCount", companies.size() - successCount);
+        result.put("errors", errors);
+        return ResponseEntity.ok(result);
+    }
+
 }

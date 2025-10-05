@@ -40,4 +40,7 @@ public class CategoryService {
 
         categoryRepository.delete(category);
     }
+    public Optional<Category> findByName(String name) {
+        return categoryRepository.findByName(name);
+    }
 }
