@@ -1,7 +1,9 @@
 package com.example.repository;
 
 import com.example.entity.BusinessContract;
+import jakarta.transaction.Transactional;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -111,4 +113,9 @@ public interface BusinessContractRepository extends JpaRepository<BusinessContra
 
     @Query("SELECT COUNT(bc) FROM BusinessContract bc WHERE bc.creditContract.contractId = :contractId")
     Long countByCreditContractContractId(int contractId);
+
+    @Modifying
+    @Transactional
+    @Query("DELETE FROM BusinessContract bc where bc.creditContract.contractId = :contractId")
+    void deleteByCreditContractContractId(@Param("contractId") Integer contractId);
 }

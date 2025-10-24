@@ -1,6 +1,7 @@
 package com.example.service;
 
 import com.example.entity.CreditContract;
+import com.example.repository.BusinessContractRepository;
 import com.example.repository.CreditContractRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -15,6 +16,8 @@ import java.util.Optional;
 @Transactional
 public class CreditContractService {
 
+    @Autowired
+    private BusinessContractRepository businessContractRepository;
     @Autowired
     private CreditContractRepository creditContractRepository;
 
@@ -66,6 +69,7 @@ public class CreditContractService {
     // 删除额度合同
     public boolean deleteCreditContract(Integer contractId) {
         if (creditContractRepository.existsById(contractId)) {
+            businessContractRepository.deleteByCreditContractContractId(contractId);
             creditContractRepository.deleteById(contractId);
             return true;
         }
