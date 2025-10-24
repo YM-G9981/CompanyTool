@@ -364,7 +364,7 @@ public class BusinessContractService {
 
         // 原有的验证和更新逻辑保持不变...
 
-        BusinessContract updatedContract = businessContractRepository.save(existingContract);
+        BusinessContract updatedContract = businessContractRepository.save(businessContractDetails);
 
         // 如果额度合同发生变化，需要分别处理新旧额度合同
         Integer newCreditContractId = updatedContract.getCreditContract().getContractId();
